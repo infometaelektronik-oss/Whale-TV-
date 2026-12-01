@@ -52,10 +52,10 @@ jobs:
           gradle-version: '9.3.1'
 
       - name: Run Unit Tests
-        run: gradle :app:testDebugUnitTest --no-daemon --console=plain
+        run: gradle :app:testDebugUnitTest --no-daemon --no-configuration-cache --console=plain
 
       - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon --console=plain
+        run: gradle :app:assembleDebug --no-daemon --no-configuration-cache --console=plain
 
       - name: Copy Final APK
         run: cp app/build/outputs/apk/debug/app-debug.apk WhaleOS_Ultimate_TV_Control_Center.apk
