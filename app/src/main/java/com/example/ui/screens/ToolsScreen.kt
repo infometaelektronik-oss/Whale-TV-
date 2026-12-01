@@ -1,14 +1,14 @@
 package com.example.ui.screens
 
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
-import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,12 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Input
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.DisplaySettings
-import androidx.compose.material.icons.filled.Input
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import com.example.ui.theme.TvPurpleAccent
 import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvTextSecondary
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ToolsScreen(
     onTriggerRefresh: () -> Unit
@@ -59,7 +59,6 @@ fun ToolsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            // Başlık
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -89,10 +88,27 @@ fun ToolsScreen(
             }
         }
 
+        if (toolMessage != null) {
+            item {
+                TvFocusableCard(
+                    onClick = null,
+                    testTag = "card_tool_feedback"
+                ) {
+                    Text(
+                        text = "✓ ${toolMessage ?: ""}",
+                        color = TvEmeraldSuccess,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+            }
+        }
+
         // 1. Bellek ve RAM İyileştirici
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_tool_ram_cleaner"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -120,7 +136,10 @@ fun ToolsScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         TvFocusableButton(
                             text = "Hemen RAM Boşalt (Garbage Collect)",
                             onClick = {
@@ -141,11 +160,11 @@ fun ToolsScreen(
                         TvFocusableButton(
                             text = "Uygulama Yöneticisinden Durdur",
                             onClick = {
-                                try {
-                                    context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, "Açılamadı: ${e.message}", Toast.LENGTH_SHORT).show()
-                                }
+                                safeStartActivity(
+                                    context,
+                                    Intent(Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS),
+                                    Intent(Settings.ACTION_SETTINGS)
+                                )
                             },
                             testTag = "btn_open_app_manager"
                         )
@@ -157,7 +176,7 @@ fun ToolsScreen(
         // 2. Ekran Koruyucu & Dinlenme Modu
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_tool_display"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -185,15 +204,18 @@ fun ToolsScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         TvFocusableButton(
                             text = "Ekran Koruyucu Ayarlarını Aç",
                             onClick = {
-                                try {
-                                    context.startActivity(Intent(Settings.ACTION_DREAM_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                } catch (e: Exception) {
-                                    context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                }
+                                safeStartActivity(
+                                    context,
+                                    Intent(Settings.ACTION_DREAM_SETTINGS),
+                                    Intent(Settings.ACTION_DISPLAY_SETTINGS)
+                                )
                             },
                             testTag = "btn_dream_settings"
                         )
@@ -201,7 +223,11 @@ fun ToolsScreen(
                         TvFocusableButton(
                             text = "Görüntü ve Çözünürlük Paneli",
                             onClick = {
-                                context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                safeStartActivity(
+                                    context,
+                                    Intent(Settings.ACTION_DISPLAY_SETTINGS),
+                                    Intent(Settings.ACTION_SETTINGS)
+                                )
                             },
                             testTag = "btn_display_settings"
                         )
@@ -213,13 +239,13 @@ fun ToolsScreen(
         // 3. Ses Çıkışı & Ses Seviyesi Hızlı Kontrolü
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_tool_audio"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.VolumeUp,
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = null,
                             tint = TvPurpleAccent,
                             modifier = Modifier.padding(end = 10.dp)
@@ -241,11 +267,18 @@ fun ToolsScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         TvFocusableButton(
                             text = "Ses Ayarlarını Aç",
                             onClick = {
-                                context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                safeStartActivity(
+                                    context,
+                                    Intent(Settings.ACTION_SOUND_SETTINGS),
+                                    Intent(Settings.ACTION_SETTINGS)
+                                )
                             },
                             testTag = "btn_sound_settings"
                         )
@@ -268,13 +301,13 @@ fun ToolsScreen(
         // 4. TV Girişleri ve HDMI-CEC
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_tool_inputs"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.Input,
+                            imageVector = Icons.AutoMirrored.Filled.Input,
                             contentDescription = null,
                             tint = Color(0xFFFF9100),
                             modifier = Modifier.padding(end = 10.dp)
@@ -296,19 +329,17 @@ fun ToolsScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         TvFocusableButton(
                             text = "TV Giriş Menüsünü Aç",
                             onClick = {
-                                try {
-                                    val intent = Intent().apply {
-                                        setClassName("com.android.tv.settings", "com.android.tv.settings.inputs.InputsActivity")
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-                                    context.startActivity(intent)
-                                } catch (e: Exception) {
-                                    context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                val intent = Intent().apply {
+                                    setClassName("com.android.tv.settings", "com.android.tv.settings.inputs.InputsActivity")
                                 }
+                                safeStartActivity(context, intent, Intent(Settings.ACTION_SETTINGS))
                             },
                             testTag = "btn_open_tv_inputs"
                         )
@@ -316,5 +347,21 @@ fun ToolsScreen(
                 }
             }
         }
+    }
+}
+
+private fun safeStartActivity(context: Context, primary: Intent, fallback: Intent? = null) {
+    try {
+        primary.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(primary)
+    } catch (_: Exception) {
+        if (fallback != null) {
+            try {
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(fallback)
+                return
+            } catch (_: Exception) {}
+        }
+        Toast.makeText(context, "Bu ayar menüsü TV firmware'i tarafından desteklenmiyor.", Toast.LENGTH_SHORT).show()
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -92,13 +93,11 @@ fun DashboardScreen(
     LaunchedEffect(selectedTab) {
         if ((selectedTab == DashboardTab.DEEP_KERNEL || selectedTab == DashboardTab.RAW_PROPERTIES) && deepReport == null) {
             isLoadingDeep = true
-            scope.launch {
-                val report = withContext(Dispatchers.IO) {
-                    DeepHardwareReader.readDeepHardware(context)
-                }
-                deepReport = report
-                isLoadingDeep = false
+            val report = withContext(Dispatchers.IO) {
+                DeepHardwareReader.readDeepHardware(context)
             }
+            deepReport = report
+            isLoadingDeep = false
         }
     }
 
@@ -110,10 +109,10 @@ fun DashboardScreen(
     ) {
         // Başlık ve Yenileme
         item {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -137,7 +136,10 @@ fun DashboardScreen(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     TvFocusableButton(
                         text = "Yeniden Tara",
                         onClick = {
@@ -159,9 +161,10 @@ fun DashboardScreen(
 
         // Teşhis Sekmeleri Seçici
         item {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TvFocusableButton(
                     text = "Temel TV Donanım & Sistem",
@@ -193,10 +196,10 @@ fun DashboardScreen(
                         testTag = "card_ram_monitor"
                     ) { _ ->
                         Column(modifier = Modifier.padding(20.dp)) {
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
@@ -240,9 +243,10 @@ fun DashboardScreen(
 
                             Spacer(modifier = Modifier.height(12.dp))
 
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
                                     text = "Toplam RAM: ${deviceInfo.totalRamMb} MB",
@@ -265,55 +269,25 @@ fun DashboardScreen(
                     }
                 }
 
-                // Sistem ve İşlemci Grid
+                // Sistem ve İşlemci Grid (Dar ekranda alt alta, geniş ekranda yan yana)
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        // Sol Kolon: İşletim Sistemi & TV Bilgisi
-                        TvFocusableCard(
-                            modifier = Modifier.weight(1f),
-                            testTag = "card_os_info"
-                        ) { _ ->
-                            Column(modifier = Modifier.padding(18.dp)) {
-                                Text(
-                                    text = "Yazılım ve İşletim Sistemi",
-                                    color = TvCyanPrimary,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                TvInfoChip("İşletim Sistemi", "Whale OS (Zeasn Ekosistemi)")
-                                TvInfoChip("Android Tabanı", "Android ${deviceInfo.androidRelease} (API ${deviceInfo.apiLevel})")
-                                TvInfoChip("Güvenlik Yaması", deviceInfo.securityPatch)
-                                TvInfoChip("Derleme Numarası", deviceInfo.buildIncremental)
-                                TvInfoChip("Cihaz Kimliği (ID)", deviceInfo.buildId)
-                                TvInfoChip("Çalışma Süresi (Uptime)", deviceInfo.uptimeHours)
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val isNarrow = maxWidth < 600.dp
+                        if (isNarrow) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                DashboardOsInfoCard(deviceInfo = deviceInfo, modifier = Modifier.fillMaxWidth())
+                                DashboardHwInfoCard(deviceInfo = deviceInfo, modifier = Modifier.fillMaxWidth())
                             }
-                        }
-
-                        // Sağ Kolon: İşlemci & Donanım Kartı
-                        TvFocusableCard(
-                            modifier = Modifier.weight(1f),
-                            testTag = "card_hw_info"
-                        ) { _ ->
-                            Column(modifier = Modifier.padding(18.dp)) {
-                                Text(
-                                    text = "İşlemci ve Anakart Mimarisi",
-                                    color = TvCyanPrimary,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                TvInfoChip("CPU Mimarisi", deviceInfo.cpuArch)
-                                TvInfoChip("Mevcut Çekirdek Sayısı", "${deviceInfo.availableProcessors} Çekirdek")
-                                TvInfoChip("Donanım Kodu (Hardware)", deviceInfo.hardware)
-                                TvInfoChip("Anakart (Board)", deviceInfo.board)
-                                TvInfoChip("Ürün Modeli (Product)", deviceInfo.product)
-                                TvInfoChip("Desteklenen ABI'ler", deviceInfo.supportedAbis.joinToString(", "))
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                DashboardOsInfoCard(deviceInfo = deviceInfo, modifier = Modifier.weight(1f))
+                                DashboardHwInfoCard(deviceInfo = deviceInfo, modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -526,3 +500,60 @@ fun DashboardScreen(
         }
     }
 }
+
+@Composable
+private fun DashboardOsInfoCard(
+    deviceInfo: DeviceInfo,
+    modifier: Modifier = Modifier
+) {
+    TvFocusableCard(
+        modifier = modifier,
+        testTag = "card_os_info"
+    ) { _ ->
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text(
+                text = "Yazılım ve İşletim Sistemi",
+                color = TvCyanPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            TvInfoChip("İşletim Sistemi", "Whale OS (Zeasn Ekosistemi)")
+            TvInfoChip("Android Tabanı", "Android ${deviceInfo.androidRelease} (API ${deviceInfo.apiLevel})")
+            TvInfoChip("Güvenlik Yaması", deviceInfo.securityPatch)
+            TvInfoChip("Derleme Numarası", deviceInfo.buildIncremental)
+            TvInfoChip("Cihaz Kimliği (ID)", deviceInfo.buildId)
+            TvInfoChip("Çalışma Süresi (Uptime)", deviceInfo.uptimeHours)
+        }
+    }
+}
+
+@Composable
+private fun DashboardHwInfoCard(
+    deviceInfo: DeviceInfo,
+    modifier: Modifier = Modifier
+) {
+    TvFocusableCard(
+        modifier = modifier,
+        testTag = "card_hw_info"
+    ) { _ ->
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text(
+                text = "İşlemci ve Anakart Mimarisi",
+                color = TvCyanPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+
+            TvInfoChip("CPU Mimarisi", deviceInfo.cpuArch)
+            TvInfoChip("Mevcut Çekirdek Sayısı", "${deviceInfo.availableProcessors} Çekirdek")
+            TvInfoChip("Donanım Kodu (Hardware)", deviceInfo.hardware)
+            TvInfoChip("Anakart (Board)", deviceInfo.board)
+            TvInfoChip("Ürün Modeli (Product)", deviceInfo.product)
+            TvInfoChip("Desteklenen ABI'ler", deviceInfo.supportedAbis.joinToString(", "))
+        }
+    }
+}
+

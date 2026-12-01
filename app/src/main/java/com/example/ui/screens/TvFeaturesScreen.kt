@@ -8,6 +8,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FeaturedPlayList
+import androidx.compose.material.icons.automirrored.filled.FeaturedPlayList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +49,7 @@ import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvTextSecondary
 import com.example.ui.theme.TvUnfocusedBorder
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TvFeaturesScreen(
     features: List<TvFeatureItem>,
@@ -68,20 +71,19 @@ fun TvFeaturesScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            // Başlık
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f, fill = false)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.FeaturedPlayList,
+                            imageVector = Icons.AutoMirrored.Filled.FeaturedPlayList,
                             contentDescription = "Özellikler",
                             tint = TvCyanPrimary,
                             modifier = Modifier.padding(end = 8.dp)
@@ -89,7 +91,7 @@ fun TvFeaturesScreen(
                         Text(
                             text = "TV Yetenekleri & Donanım Sınıflandırma Matrisi",
                             color = TvTextPrimary,
-                            fontSize = 24.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -110,9 +112,10 @@ fun TvFeaturesScreen(
 
         // Filtre Butonları
         item {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 categories.forEach { cat ->
                     val isSelected = (selectedCategory == null && cat == "Tümü") || selectedCategory == cat
@@ -128,20 +131,23 @@ fun TvFeaturesScreen(
 
         items(filteredList, key = { it.id }) { item ->
             TvFocusableCard(
-                onClick = {
-                    executeFeatureAction(context, item.actionId)
-                },
+                onClick = if (item.actionId != null) {
+                    { executeFeatureAction(context, item.actionId) }
+                } else null,
                 testTag = "card_feature_${item.id}"
             ) { isFocused ->
-                Row(
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(18.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
                                 text = item.name,
                                 color = TvTextPrimary,
@@ -150,7 +156,6 @@ fun TvFeaturesScreen(
                             )
                             Box(
                                 modifier = Modifier
-                                    .padding(start = 10.dp)
                                     .background(TvPurpleAccent.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
@@ -188,9 +193,9 @@ fun TvFeaturesScreen(
                         }
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         TvStatusBadge(classification = item.classification)
 
@@ -249,25 +254,54 @@ private fun executeFeatureAction(context: android.content.Context, actionId: Str
                 res.onFailure { Toast.makeText(context, it.message, Toast.LENGTH_SHORT).show() }
             }
             "ACTION_OPEN_INPUTS" -> {
-                val intent = Intent().apply {
-                    setClassName("com.android.tv.settings", "com.android.tv.settings.inputs.InputsActivity")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
-                Toast.makeText(context, "TV Girişleri Açıldı", Toast.LENGTH_SHORT).show()
+                launchWithFallback(
+                    context,
+                    Intent().setClassName("com.android.tv.settings", "com.android.tv.settings.inputs.InputsActivity"),
+                    Intent(Settings.ACTION_SETTINGS),
+                    "TV Girişleri Açıldı"
+                )
             }
             "ACTION_TRIM_MEMORY" -> {
                 System.gc()
                 Toast.makeText(context, "Uygulama Önbelleği ve Garbage Collection Tetiklendi (RAM Boşaltıldı)", Toast.LENGTH_SHORT).show()
             }
             "ACTION_GRANT_INSTALL" -> {
-                context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                launchWithFallback(
+                    context,
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
+                    Intent(Settings.ACTION_SECURITY_SETTINGS),
+                    "Bilinmeyen Kaynaklar Açıldı"
+                )
             }
             "ACTION_IGNORE_BATTERY" -> {
-                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                launchWithFallback(
+                    context,
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                    Intent(Settings.ACTION_APPLICATION_SETTINGS),
+                    "Pil Optimizasyonu Ayarları Açıldı"
+                )
             }
         }
     } catch (e: Exception) {
         Toast.makeText(context, "Aksiyon açılamadı: ${e.message}", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun launchWithFallback(
+    context: android.content.Context,
+    primary: Intent,
+    fallback: Intent,
+    successMsg: String
+) {
+    try {
+        context.startActivity(Intent(primary).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        Toast.makeText(context, successMsg, Toast.LENGTH_SHORT).show()
+    } catch (_: Exception) {
+        try {
+            context.startActivity(Intent(fallback).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Toast.makeText(context, "Sistem Ayarları Açıldı", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 }

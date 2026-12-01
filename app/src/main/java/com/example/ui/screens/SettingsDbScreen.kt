@@ -4,14 +4,16 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,6 +72,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsDbScreen(
     adbIp: String,
@@ -121,11 +125,11 @@ fun SettingsDbScreen(
         // Başlık
         item {
             TvFocusableCard(modifier = Modifier.fillMaxWidth()) { _ ->
-                Column {
-                    Row(
+                Column(modifier = Modifier.padding(18.dp)) {
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -142,7 +146,10 @@ fun SettingsDbScreen(
                             )
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             TvFocusableButton(
                                 text = "+ Yeni Anahtar Ekle",
                                 onClick = {
@@ -173,9 +180,10 @@ fun SettingsDbScreen(
 
         // Tablo Seçim Butonları
         item {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TvFocusableButton(
                     text = "Global Tablosu (${if (currentNamespace == SettingsNamespace.GLOBAL) entries.size else "Seç"})",
@@ -354,6 +362,7 @@ fun SettingsDbScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("db_item_${entry.key}")
                         .background(
                             if (isFocused) TvSurface else TvCardBg,
@@ -364,21 +373,28 @@ fun SettingsDbScreen(
                             color = if (isFocused) TvFocusBorder else TvUnfocusedBorder,
                             shape = RoundedCornerShape(10.dp)
                         )
-                        .clickable(interactionSource = interactionSource, indication = null) {
-                            editingEntry = entry
-                            isAddingNew = false
-                            editKeyText = entry.key
-                            editValText = if (entry.value == "[Boş / Ayarlanmamış]") "" else entry.value
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = ripple(color = TvCyanPrimary)
+                        ) {
+                            if (!entry.isEditable) {
+                                actionSuccess = false
+                                actionMessage = "Güvenlik Koruması: '${entry.key}' anahtarı TV'nin açılış sistemini koruma amacıyla salt okunur bırakılmıştır."
+                            } else {
+                                editingEntry = entry
+                                isAddingNew = false
+                                editKeyText = entry.key
+                                editValText = if (entry.value == "[Boş / Ayarlanmamış]") "" else entry.value
+                            }
                         }
-                        .focusable(interactionSource = interactionSource)
                         .padding(16.dp)
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f, fill = false)) {
                             Text(
                                 text = entry.key,
                                 color = TvTextPrimary,
@@ -395,24 +411,22 @@ fun SettingsDbScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(12.dp))
-
                         Box(
                             modifier = Modifier
                                 .background(
-                                    if (isFocused) TvCyanPrimary else TvSurface,
+                                    if (!entry.isEditable) TvSurface else if (isFocused) TvCyanPrimary else TvSurface,
                                     RoundedCornerShape(8.dp)
                                 )
                                 .border(
                                     1.dp,
-                                    if (isFocused) Color.White else TvCyanPrimary,
+                                    if (!entry.isEditable) TvUnfocusedBorder else if (isFocused) Color.White else TvCyanPrimary,
                                     RoundedCornerShape(8.dp)
                                 )
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
-                                text = if (isFocused) "DÜZENLE (OK)" else "Düzenle",
-                                color = if (isFocused) Color(0xFF090D16) else TvCyanPrimary,
+                                text = if (!entry.isEditable) "Korumalı" else if (isFocused) "DÜZENLE (OK)" else "Düzenle",
+                                color = if (!entry.isEditable) TvTextMuted else if (isFocused) Color(0xFF090D16) else TvCyanPrimary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )

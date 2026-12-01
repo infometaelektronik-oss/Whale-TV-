@@ -5,21 +5,22 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -39,47 +40,60 @@ import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvUnfocusedBorder
 
 /**
- * Android TV ve D-Pad kumandalar için özel odak göstergeli kart bileşeni.
+ * Android TV ve D-Pad kumandalar için tek odak noktalı kart bileşeni.
+ * Yalnızca onClick verildiğinde tıklanabilir/odaklanabilir olur; çift odak tuzağı oluşturmaz.
  */
 @Composable
 fun TvFocusableCard(
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {},
+    onClick: (() -> Unit)? = null,
     testTag: String = "tv_card",
     enabled: Boolean = true,
     content: @Composable (isFocused: Boolean) -> Unit
 ) {
+    val isInteractive = onClick != null && enabled
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val effectiveFocused = isInteractive && isFocused
 
     val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.025f else 1.0f,
+        targetValue = if (effectiveFocused) 1.015f else 1.0f,
         label = "tv_card_scale"
     )
 
-    Surface(
-        modifier = modifier
+    val interactiveModifier = if (isInteractive) {
+        modifier
             .scale(scale)
             .testTag(testTag)
-            .focusable(interactionSource = interactionSource, enabled = enabled)
-            .clickable(interactionSource = interactionSource, indication = null, enabled = enabled) {
-                onClick()
-            },
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = TvCyanPrimary),
+                enabled = true
+            ) {
+                onClick?.invoke()
+            }
+    } else {
+        modifier.testTag(testTag)
+    }
+
+    Surface(
+        modifier = interactiveModifier,
         shape = RoundedCornerShape(12.dp),
-        color = if (isFocused) TvCardFocused else TvCardBg,
+        color = if (effectiveFocused) TvCardFocused else TvCardBg,
         border = BorderStroke(
-            width = if (isFocused) 2.5.dp else 1.dp,
-            color = if (isFocused) TvFocusBorder else TvUnfocusedBorder
+            width = if (effectiveFocused) 2.5.dp else 1.dp,
+            color = if (effectiveFocused) TvFocusBorder else TvUnfocusedBorder
         ),
-        tonalElevation = if (isFocused) 10.dp else 2.dp,
-        shadowElevation = if (isFocused) 12.dp else 0.dp
+        tonalElevation = if (effectiveFocused) 10.dp else 2.dp,
+        shadowElevation = if (effectiveFocused) 12.dp else 0.dp
     ) {
-        content(isFocused)
+        content(effectiveFocused)
     }
 }
 
 /**
- * TV Kumanda için Odaklanabilir Aksiyon Butonu
+ * TV Kumanda ve Dokunmatik için Tek Odaklı Aksiyon Butonu (Minimum 48dp etkileşim alanı)
  */
 @Composable
 fun TvFocusableButton(
@@ -89,58 +103,62 @@ fun TvFocusableButton(
     testTag: String = "tv_button",
     containerColor: Color = TvCyanPrimary,
     contentColor: Color = Color(0xFF090D16),
-    isHighlighted: Boolean = false
+    isHighlighted: Boolean = false,
+    enabled: Boolean = true
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    val effectiveFocused = isFocused && enabled
 
     val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.05f else 1.0f,
+        targetValue = if (effectiveFocused) 1.04f else 1.0f,
         label = "tv_btn_scale"
     )
 
-    val currentBorder = if (isFocused) {
-        BorderStroke(2.5.dp, Color.White)
-    } else if (isHighlighted) {
-        BorderStroke(1.5.dp, TvCyanPrimary)
-    } else {
-        BorderStroke(1.dp, TvUnfocusedBorder)
+    val currentBorder = when {
+        !enabled -> BorderStroke(1.dp, TvUnfocusedBorder.copy(alpha = 0.4f))
+        effectiveFocused -> BorderStroke(2.5.dp, Color.White)
+        isHighlighted -> BorderStroke(1.5.dp, containerColor)
+        else -> BorderStroke(1.dp, TvUnfocusedBorder)
     }
 
-    val currentBg = if (isFocused) {
-        TvCyanPrimary
-    } else if (isHighlighted) {
-        containerColor.copy(alpha = 0.25f)
-    } else {
-        TvCardBg
+    val currentBg = when {
+        !enabled -> TvCardBg.copy(alpha = 0.5f)
+        effectiveFocused -> containerColor
+        isHighlighted -> containerColor.copy(alpha = 0.25f)
+        else -> TvCardBg
     }
 
-    val currentTextColor = if (isFocused) {
-        contentColor
-    } else if (isHighlighted) {
-        TvCyanPrimary
-    } else {
-        TvTextPrimary
+    val currentTextColor = when {
+        !enabled -> TvTextMuted
+        effectiveFocused -> contentColor
+        isHighlighted -> if (containerColor == TvCyanPrimary) TvCyanPrimary else TvTextPrimary
+        else -> TvTextPrimary
     }
 
     Box(
         modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .scale(scale)
             .testTag(testTag)
+            .clip(RoundedCornerShape(10.dp))
             .background(currentBg, RoundedCornerShape(10.dp))
             .border(currentBorder, RoundedCornerShape(10.dp))
-            .focusable(interactionSource = interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null) {
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = Color.White),
+                enabled = enabled
+            ) {
                 onClick()
             }
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             color = currentTextColor,
-            fontSize = 15.sp,
-            fontWeight = if (isFocused) FontWeight.Bold else FontWeight.SemiBold
+            fontSize = 14.sp,
+            fontWeight = if (effectiveFocused || isHighlighted) FontWeight.Bold else FontWeight.SemiBold
         )
     }
 }

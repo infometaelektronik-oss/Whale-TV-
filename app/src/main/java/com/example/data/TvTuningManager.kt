@@ -28,57 +28,54 @@ object TvTuningManager {
         return listOf(
             PerformanceProfile(
                 id = "profile_1gb_ram",
-                title = "1 GB RAM Agresif Koruma Profili",
-                description = "Arka plan süreçlerini 2 ile sınırlandırır, kullanılmayan önbellek uygulamalarını dondurur ve RAM sızıntılarını engeller. TV kapanıp açılsa bile kalıcıdır.",
+                title = "1 GB RAM Güvenli Koruma Profili",
+                description = "Kullanılmayan önbellek uygulamalarını dondurur, sistem önbelleğini temizler ve arka plan RAM baskısını azaltır. TV donanımına ve görüntüsüne zarar vermez.",
                 commands = listOf(
-                    "settings put global background_process_limit 2",
                     "settings put global cached_apps_freezer enabled",
-                    "setprop sys.use_fifo_ui 1",
+                    "pm trim-caches 150M",
                     "am kill-all"
                 ),
-                targetRamBenefit = "+250 MB Boş RAM",
+                targetRamBenefit = "+200 MB Boş RAM",
                 badge = "1 GB RAM İÇİN ÖNERİLEN"
             ),
             PerformanceProfile(
                 id = "profile_ultra_smooth",
-                title = "Ultra Akıcı TV & Hızlı Kumanda Tepkisi",
-                description = "Pencere ve geçiş animasyonlarını 0.5x seviyesine çeker, kumanda menü geçişlerindeki gecikmeleri (input lag) sıfırlar.",
+                title = "Akıcı TV Arayüzü (0.5x Animasyon)",
+                description = "Pencere, geçiş ve menü animasyon sürelerini yarıya indirerek kumanda tepkisini hızlandırır. TV açılıp kapansa da kalıcıdır.",
                 commands = listOf(
                     "settings put global window_animation_scale 0.5",
                     "settings put global transition_animation_scale 0.5",
-                    "settings put global animator_duration_scale 0.5",
-                    "setprop debug.sf.hw 1"
+                    "settings put global animator_duration_scale 0.5"
                 ),
-                targetRamBenefit = "0ms Menü Gecikmesi",
+                targetRamBenefit = "2x Daha Hızlı Menü Geçişi",
                 badge = "AKICI ARAYÜZ"
             ),
             PerformanceProfile(
-                id = "profile_gpu_force",
-                title = "Donanım / GPU Render Hızlandırma",
-                description = "Ekran çizimlerini CPU yerine Mali/MediaTek TV GPU grafik çipine zorlar, video oynatıcıları ve 4K arayüzü hızlandırır.",
+                id = "profile_max_game",
+                title = "Hızlı Tepki & Düşük Gecikme Modu (0.25x)",
+                description = "Animasyonları minimum güvenli seviye olan 0.25x'e çeker, güç tasarrufu kısıtlamasını dengeler ve arka plan önbelleğini temizler.",
                 commands = listOf(
-                    "setprop debug.sf.hw 1",
-                    "setprop debug.egl.hw 1",
-                    "setprop debug.composition.type gpu",
-                    "setprop debug.hwui.renderer opengl"
+                    "settings put global window_animation_scale 0.25",
+                    "settings put global transition_animation_scale 0.25",
+                    "settings put global animator_duration_scale 0.25",
+                    "settings put global low_power 0",
+                    "pm trim-caches 150M"
                 ),
-                targetRamBenefit = "%40 Daha Düşük CPU Yükü",
-                badge = "GPU ZORLAMA"
+                targetRamBenefit = "Minimum Menü Gecikmesi",
+                badge = "YÜKSEK TEPKİ"
             ),
             PerformanceProfile(
-                id = "profile_max_game",
-                title = "Maksimum Performans & Oyun Modu",
-                description = "Tüm kısıtlamaları kaldırır, CPU çekirdeklerini uyanık tutar ve grafik performansını en üst düzeye çıkarır.",
+                id = "profile_reset_default",
+                title = "Varsayılan Sistem Hızına Dön (Güvenli Sıfırlama)",
+                description = "Tüm animasyon ölçeklerini ve uygulama dondurucu ayarlarını orijinal Whale OS / Android 12 fabrika değerlerine geri alır.",
                 commands = listOf(
-                    "settings put global window_animation_scale 0.0",
-                    "settings put global transition_animation_scale 0.0",
-                    "settings put global animator_duration_scale 0.0",
-                    "setprop debug.sf.hw 1",
-                    "setprop debug.performance.tuning 1",
-                    "settings put global background_process_limit 3"
+                    "settings put global window_animation_scale 1.0",
+                    "settings put global transition_animation_scale 1.0",
+                    "settings put global animator_duration_scale 1.0",
+                    "settings delete global cached_apps_freezer"
                 ),
-                targetRamBenefit = "Maksimum FPS / Sıfır Animasyon",
-                badge = "MAKSİMUM GÜÇ"
+                targetRamBenefit = "Orijinal Fabrika Ayarı",
+                badge = "GERİ DÖNÜŞ / SIFIRLA"
             )
         )
     }
@@ -101,7 +98,6 @@ object TvTuningManager {
             }
         } catch (_: Exception) {}
 
-        // System garbage collection
         System.gc()
 
         val memAfter = ActivityManager.MemoryInfo()
@@ -120,7 +116,7 @@ object TvTuningManager {
         val fullScript = profile.commands.joinToString(" && ")
         val res = adbClient.executeCommand(ip, port, fullScript)
         return if (res.isSuccess) {
-            Result.success("'${profile.title}' başarıyla uygulandı.\nKomutlar: $fullScript\n\nNot: Bu ayarlar Android Settings Provider veritabanına yazıldığı için TV yeniden başlasa dahi kalıcıdır.")
+            Result.success("'${profile.title}' başarıyla uygulandı.\nKomutlar: $fullScript\n\nNot: Bu ayarlar yalnızca güvenli Android Settings Provider anahtarlarını kullanır ve TV kapansa da kalıcıdır.")
         } else {
             Result.failure(Exception("Profil uygulanamadı: ${res.errorMessage}"))
         }

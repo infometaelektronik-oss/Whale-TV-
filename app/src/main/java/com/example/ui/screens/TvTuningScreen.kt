@@ -4,14 +4,16 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +66,7 @@ import com.example.ui.theme.TvTextSecondary
 import com.example.ui.theme.TvUnfocusedBorder
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TvTuningScreen(
     adbIp: String,
@@ -82,19 +86,22 @@ fun TvTuningScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Başlık
         item {
             TvFocusableCard(modifier = Modifier.fillMaxWidth()) { _ ->
-                Column {
-                    Row(
+                Column(modifier = Modifier.padding(18.dp)) {
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.weight(1f, fill = false),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Speed,
                                 contentDescription = "Tuning",
@@ -104,7 +111,7 @@ fun TvTuningScreen(
                             Text(
                                 text = "Kalıcı TV Performans ve Donanım Motoru",
                                 color = TvTextPrimary,
-                                fontSize = 22.sp,
+                                fontSize = 21.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -198,6 +205,7 @@ fun TvTuningScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("profile_${profile.id}")
                     .background(
                         if (isFocused) TvSurface else TvCardBg,
@@ -210,7 +218,7 @@ fun TvTuningScreen(
                     )
                     .clickable(
                         interactionSource = interactionSource,
-                        indication = null,
+                        indication = ripple(color = TvCyanPrimary),
                         enabled = !isApplying
                     ) {
                         isApplying = true
@@ -226,70 +234,75 @@ fun TvTuningScreen(
                             }
                         }
                     }
-                    .focusable(interactionSource = interactionSource)
                     .padding(18.dp)
             ) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .background(TvCyanPrimary.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
-                            .border(1.dp, TvCyanPrimary.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        modifier = Modifier.weight(1f, fill = false),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.ElectricBolt,
-                            contentDescription = profile.title,
-                            tint = TvCyanPrimary,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = profile.title,
-                                color = TvTextPrimary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .background(TvCyanPrimary.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+                                .border(1.dp, TvCyanPrimary.copy(alpha = 0.5f), RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ElectricBolt,
+                                contentDescription = profile.title,
+                                tint = TvCyanPrimary,
+                                modifier = Modifier.size(26.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Box(
-                                modifier = Modifier
-                                    .background(TvAmberWarning.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = profile.badge,
-                                    color = TvAmberWarning,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = profile.description,
-                            color = TvTextSecondary,
-                            fontSize = 13.sp
-                        )
+                        Spacer(modifier = Modifier.width(16.dp))
 
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Kazanım: ${profile.targetRamBenefit}",
-                            color = TvEmeraldSuccess,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Column {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = profile.title,
+                                    color = TvTextPrimary,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .background(TvAmberWarning.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = profile.badge,
+                                        color = TvAmberWarning,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = profile.description,
+                                color = TvTextSecondary,
+                                fontSize = 13.sp
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Kazanım: ${profile.targetRamBenefit}",
+                                color = TvEmeraldSuccess,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
-
-                    Spacer(modifier = Modifier.width(14.dp))
 
                     Box(
                         modifier = Modifier

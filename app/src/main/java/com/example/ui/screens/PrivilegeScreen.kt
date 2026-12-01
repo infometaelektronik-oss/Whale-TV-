@@ -9,12 +9,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,6 +47,7 @@ import com.example.ui.theme.TvTextMuted
 import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvTextSecondary
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PrivilegeScreen(
     privilege: PrivilegeInfo,
@@ -59,10 +63,10 @@ fun PrivilegeScreen(
     ) {
         item {
             // Başlık
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,7 +101,7 @@ fun PrivilegeScreen(
         // Mevcut Çalışma Modu Özeti
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_current_privilege_mode"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -109,9 +113,10 @@ fun PrivilegeScreen(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         TvInfoChip(
                             label = "Standart Kullanıcı",
@@ -154,7 +159,7 @@ fun PrivilegeScreen(
         // 4 Seviye Karşılaştırma Rehberi
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_privilege_tiers"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -210,7 +215,7 @@ fun PrivilegeScreen(
         // ADB Komutları ve Panoya Kopyalama
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_adb_commands"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -242,17 +247,17 @@ fun PrivilegeScreen(
                             fontSize = 11.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
                                 text = privilege.adbOwnerCommand,
                                 color = TvEmeraldSuccess,
                                 fontSize = 12.sp,
                                 fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                             TvFocusableButton(
                                 text = "Kopyala",
@@ -282,19 +287,19 @@ fun PrivilegeScreen(
                         Spacer(modifier = Modifier.height(6.dp))
 
                         privilege.adbGrantCommands.forEach { cmd ->
-                            Row(
+                            FlowRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 3.dp),
+                                    .padding(vertical = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
                                     text = cmd,
                                     color = TvCyanPrimary,
                                     fontSize = 11.sp,
                                     fontFamily = FontFamily.Monospace,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 TvFocusableButton(
                                     text = "Kopyala",

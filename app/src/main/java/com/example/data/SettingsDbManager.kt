@@ -20,6 +20,16 @@ data class SettingsDbEntry(
 
 object SettingsDbManager {
 
+    private val SAFE_KEY_REGEX = Regex("^[a-zA-Z0-9._-]+$")
+
+    // Televizyonun açılışını, kurulum sihirbazını veya temel sistem kimliğini kilitleyebilecek kritik anahtarlar
+    private val BLOCKED_KEYS = setOf(
+        "device_provisioned",
+        "user_setup_complete",
+        "android_id",
+        "tv_user_setup_complete"
+    )
+
     fun loadSettingsEntries(context: Context, namespace: SettingsNamespace): List<SettingsDbEntry> {
         val list = mutableListOf<SettingsDbEntry>()
         val seenKeys = mutableSetOf<String>()
@@ -40,7 +50,7 @@ object SettingsDbManager {
                         val k = c.getString(nameIdx)
                         val v = c.getString(valIdx) ?: ""
                         if (!k.isNullOrBlank() && seenKeys.add(k)) {
-                            list.add(SettingsDbEntry(namespace, k, v))
+                            list.add(SettingsDbEntry(namespace, k, v, isEditable = k.lowercase() !in BLOCKED_KEYS))
                         }
                     }
                 }
@@ -61,11 +71,26 @@ object SettingsDbManager {
                 } catch (_: Exception) {
                     null
                 }
-                list.add(SettingsDbEntry(namespace, k, v ?: "[Boş / Ayarlanmamış]"))
+                list.add(SettingsDbEntry(namespace, k, v ?: "[Boş / Ayarlanmamış]", isEditable = k.lowercase() !in BLOCKED_KEYS))
             }
         }
 
         return list.sortedBy { it.key }
+    }
+
+    internal fun validateSettingKey(key: String): Result<String> {
+        val cleanKey = key.trim()
+        if (!SAFE_KEY_REGEX.matches(cleanKey)) {
+            return Result.failure(
+                Exception("Geçersiz anahtar adı ('$cleanKey'). Yalnızca harf, rakam, nokta (.) ve alt çizgi (_) kullanılabilir.")
+            )
+        }
+        if (cleanKey.lowercase() in BLOCKED_KEYS) {
+            return Result.failure(
+                Exception("Güvenlik Koruması: '$cleanKey' anahtarı TV'nin açılış/kurulum sistemini kilitleyebileceği için değiştirilemez.")
+            )
+        }
+        return Result.success(cleanKey)
     }
 
     suspend fun putSettingValue(
@@ -77,6 +102,9 @@ object SettingsDbManager {
         key: String,
         value: String
     ): Result<String> {
+        val keyCheck = validateSettingKey(key)
+        val cleanKey = keyCheck.getOrElse { return Result.failure(it) }
+
         val cr = context.contentResolver
         var directSuccess = false
         var exceptionMsg = ""
@@ -85,13 +113,13 @@ object SettingsDbManager {
         try {
             when (namespace) {
                 SettingsNamespace.GLOBAL -> {
-                    directSuccess = Settings.Global.putString(cr, key, value)
+                    directSuccess = Settings.Global.putString(cr, cleanKey, value)
                 }
                 SettingsNamespace.SECURE -> {
-                    directSuccess = Settings.Secure.putString(cr, key, value)
+                    directSuccess = Settings.Secure.putString(cr, cleanKey, value)
                 }
                 SettingsNamespace.SYSTEM -> {
-                    directSuccess = Settings.System.putString(cr, key, value)
+                    directSuccess = Settings.System.putString(cr, cleanKey, value)
                 }
             }
         } catch (e: SecurityException) {
@@ -101,15 +129,16 @@ object SettingsDbManager {
         }
 
         if (directSuccess) {
-            return Result.success("'$key' değeri doğrudan başarıyla güncellendi.")
+            return Result.success("'$cleanKey' değeri doğrudan başarıyla güncellendi.")
         }
 
-        // İkinci deneme: Dahili ADB Remote ile 'settings put'
-        val cmd = "settings put ${namespace.tableName} \"$key\" \"$value\""
+        // İkinci deneme: Dahili ADB Remote ile güvenli kaçışlı 'settings put'
+        val escapedValue = "'" + value.replace("'", "'\\''") + "'"
+        val cmd = "settings put ${namespace.tableName} $cleanKey $escapedValue"
         val adbResult = adbClient.executeCommand(adbIp, adbPort, cmd)
 
         return if (adbResult.isSuccess) {
-            Result.success("'$key' değeri ADB ayrıcalığıyla başarıyla güncellendi ($cmd).")
+            Result.success("'$cleanKey' değeri ADB ayrıcalığıyla başarıyla güncellendi ($cmd).")
         } else {
             Result.failure(
                 Exception(
@@ -130,7 +159,6 @@ object SettingsDbManager {
                 "development_settings_enabled",
                 "adb_enabled",
                 "stay_on_while_plugged_in",
-                "background_process_limit",
                 "hdmi_control_enabled",
                 "hdmi_control_auto_wakeup_enabled",
                 "hdmi_control_auto_device_off_enabled",
@@ -143,9 +171,7 @@ object SettingsDbManager {
                 "low_power",
                 "package_verifier_enable",
                 "verifier_verify_adb_installs",
-                "cached_apps_freezer",
-                "sys.use_fifo_ui",
-                "debug.hwui.renderer"
+                "cached_apps_freezer"
             )
             SettingsNamespace.SECURE -> listOf(
                 "accessibility_enabled",
@@ -161,8 +187,7 @@ object SettingsDbManager {
                 "screensaver_activate_on_dock",
                 "sleep_timeout",
                 "sysui_volume_down_silent",
-                "allowed_geolocation_origins",
-                "user_setup_complete"
+                "allowed_geolocation_origins"
             )
             SettingsNamespace.SYSTEM -> listOf(
                 "screen_off_timeout",

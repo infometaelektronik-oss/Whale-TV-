@@ -16,11 +16,17 @@ object ExtremeTvManager {
     fun getExtremeFeatures(): List<ExtremeTvFeature> {
         return listOf(
             ExtremeTvFeature(
-                id = "overscan_fix",
-                title = "TV Overscan (Kenar Taşma) Onarımı",
-                description = "TV ekranı kenarlardan dışarı taşıyorsa veya siyah şeritler varsa ekranı 25 piksel içeri çeker.",
-                command = "wm overscan 25,25,25,25",
-                resetCommand = "wm overscan reset",
+                id = "exit_factory_mode",
+                title = "CVTE / Whale OS Fabrika Modunu Güvenle Kapat",
+                description = "Açık kalmış Factory Mode / servis OSD katmanını verileri sıfırlamadan ve tekrar tetiklemeden güvenle kapatır.",
+                command = "am force-stop com.cvte.tv.hkcfac ; am force-stop com.mediatek.engineermode ; am force-stop com.mstar.tv.setting ; setprop persist.sys.factory.mode 0 ; setprop vendor.mtk.factory.disable.input 0 ; input keyevent 4 ; am start -a android.intent.action.MAIN -c android.intent.category.HOME",
+                category = "SERVİS & KURTARMA"
+            ),
+            ExtremeTvFeature(
+                id = "display_reset_safe",
+                title = "Ekran Çözünürlük ve DPI'yı Fabrika Varsayılanına Sıfırla",
+                description = "Yanlış DPI veya ekran ölçeği ayarları sonrası TV arayüzünü orijinal boyutuna güvenle döndürür.",
+                command = "wm density reset && wm size reset",
                 category = "EKRAN & ÇÖZÜNÜRLÜK"
             ),
             ExtremeTvFeature(
@@ -41,10 +47,10 @@ object ExtremeTvManager {
             ),
             ExtremeTvFeature(
                 id = "hdmi_cec_force",
-                title = "HDMI CEC Kontrolünü Zorla Aç",
-                description = "Soundbar, PlayStation ve harici uydu alıcısını TV kumandasıyla açıp kapatmayı aktif eder.",
+                title = "HDMI CEC Kontrolünü Aç",
+                description = "Soundbar, oyun konsolu ve uydu alıcısını TV kumandasıyla birlikte yönetmeyi etkinleştirir.",
                 command = "cmd hdmi_control on && settings put global hdmi_control_enabled 1",
-                resetCommand = "cmd hdmi_control off",
+                resetCommand = "cmd hdmi_control off && settings put global hdmi_control_enabled 0",
                 category = "HDMI & GİRİŞLER"
             ),
             ExtremeTvFeature(
@@ -64,22 +70,15 @@ object ExtremeTvManager {
             ExtremeTvFeature(
                 id = "stay_awake_always",
                 title = "Sürekli Açık TV Modu (Kapanmayı Engelle)",
-                description = "Televizyonun güç tasarrufu veya bekleme moduna girmesini tamamen devre dışı bırakır.",
+                description = "Uzun indirme veya teşhis sırasında televizyonun uyku moduna girmesini geçici olarak engeller.",
                 command = "svc power stayon true && settings put global stay_on_while_plugged_in 7",
                 resetCommand = "svc power stayon false && settings put global stay_on_while_plugged_in 0",
                 category = "GÜÇ & SİSTEM"
             ),
             ExtremeTvFeature(
-                id = "exit_factory_mode",
-                title = "Fabrika / Servis Modundan Güvenli Çıkış",
-                description = "Yanlışlıkla açılan fabrika veya servis bilgi ekranını verileri sıfırlamadan güvenle kapatır ve ana ekrana döner.",
-                command = "am start -n com.cvte.tv.hkcfac/.MainActivity && input keyevent 218 && input keyevent 218 && input keyevent 4 && input keyevent 111 && am force-stop com.cvte.tv.hkcfac && am force-stop com.mediatek.engineermode && am force-stop com.mstar.tv.setting && setprop persist.sys.factory.mode 0 && setprop vendor.mtk.factory.disable.input 0 && am start -a android.intent.action.MAIN -c android.intent.category.HOME",
-                category = "SERVİS & KURTARMA"
-            ),
-            ExtremeTvFeature(
                 id = "kill_all_bloat",
-                title = "Gereksiz Arka Plan TV Servislerini Temizle",
-                description = "1 GB RAM'i tüketen arka plan telemetri ve reklam süreçlerini anında sonlandırır.",
+                title = "Arka Plan Önbelleğini ve Geçici Süreçleri Temizle",
+                description = "1 GB RAM üzerindeki geçici önbellek dosyalarını güvenli şekilde boşaltır (sistem servislerine dokunmaz).",
                 command = "am kill-all && pm trim-caches 200M",
                 category = "GÜÇ & SİSTEM"
             )

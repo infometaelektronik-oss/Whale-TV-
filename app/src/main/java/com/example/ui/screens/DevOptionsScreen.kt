@@ -6,13 +6,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,6 +45,7 @@ import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvTextSecondary
 import com.example.ui.theme.TvUnfocusedBorder
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DevOptionsScreen(
     status: DevOptionsStatus,
@@ -59,10 +61,10 @@ fun DevOptionsScreen(
     ) {
         item {
             // Başlık
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -100,20 +102,19 @@ fun DevOptionsScreen(
             val statusIcon = if (status.isEnabled) Icons.Default.CheckCircle else Icons.Default.Warning
 
             TvFocusableCard(
-                onClick = {
-                    val res = DevOptionsDetector.launchBestDevSettings(context)
-                    res.onSuccess { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
-                    res.onFailure { Toast.makeText(context, it.message, Toast.LENGTH_SHORT).show() }
-                },
+                onClick = null,
                 testTag = "card_dev_status_main"
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.weight(1f, fill = false),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Icon(
                                 imageVector = statusIcon,
                                 contentDescription = null,
@@ -152,9 +153,10 @@ fun DevOptionsScreen(
 
                     Spacer(modifier = Modifier.height(18.dp))
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         // 1-Click Launch Button
                         TvFocusableButton(
@@ -194,7 +196,7 @@ fun DevOptionsScreen(
         // ADB ve Ağ Debug Durumu
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_adb_info"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -212,10 +214,10 @@ fun DevOptionsScreen(
                     )
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Column {
                             Text(
@@ -249,7 +251,9 @@ fun DevOptionsScreen(
         item {
             TvFocusableCard(
                 onClick = {
-                    DevOptionsDetector.launchAboutDeviceInfo(context)
+                    val res = DevOptionsDetector.launchAboutDeviceInfo(context)
+                    res.onSuccess { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                    res.onFailure { Toast.makeText(context, it.message, Toast.LENGTH_SHORT).show() }
                 },
                 testTag = "card_build_number_guide"
             ) {

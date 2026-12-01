@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +49,7 @@ import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvTextSecondary
 import com.example.ui.theme.TvUnfocusedBorder
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsExplorerScreen(
     settings: List<SettingsTarget>,
@@ -75,10 +78,10 @@ fun SettingsExplorerScreen(
     ) {
         item {
             // Başlık
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,9 +115,10 @@ fun SettingsExplorerScreen(
 
         // Kategori Filtreleme Çubuğu
         item {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 TvFocusableButton(
                     text = "Tümü (${settings.size})",
@@ -139,12 +143,6 @@ fun SettingsExplorerScreen(
                     onClick = { selectedCategory = SettingsCategory.VENDOR_HIDDEN },
                     isHighlighted = selectedCategory == SettingsCategory.VENDOR_HIDDEN,
                     testTag = "filter_vendor_hidden"
-                )
-                TvFocusableButton(
-                    text = "Mühendislik & Fabrika",
-                    onClick = { selectedCategory = SettingsCategory.ENGINEERING },
-                    isHighlighted = selectedCategory == SettingsCategory.ENGINEERING,
-                    testTag = "filter_engineering"
                 )
             }
         }
@@ -207,23 +205,24 @@ fun SettingsExplorerScreen(
                 },
                 testTag = "card_setting_${target.id}"
             ) { isFocused ->
-                Row(
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(18.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
                                 text = target.title,
                                 color = TvTextPrimary,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            // Kategori Etiketi
                             val catColor = when (target.category) {
                                 SettingsCategory.STANDARD -> TvCyanPrimary
                                 SettingsCategory.TV_SYSTEM -> TvPurpleAccent
@@ -232,7 +231,6 @@ fun SettingsExplorerScreen(
                             }
                             Box(
                                 modifier = Modifier
-                                    .padding(start = 10.dp)
                                     .background(catColor.copy(alpha = 0.18f), RoundedCornerShape(4.dp))
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
@@ -260,9 +258,9 @@ fun SettingsExplorerScreen(
                         )
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         // Durum
                         val statusText = if (target.isResolvable) "ERİŞİLEBİLİR" else "BULUNAMADI"

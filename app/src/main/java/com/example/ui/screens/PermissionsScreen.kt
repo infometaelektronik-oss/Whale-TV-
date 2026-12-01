@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,6 +48,7 @@ import com.example.ui.theme.TvTextMuted
 import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvTextSecondary
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PermissionsScreen(
     permissions: List<PermissionItem>,
@@ -58,17 +61,16 @@ fun PermissionsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            // Başlık
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f, fill = false)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Security,
@@ -79,7 +81,7 @@ fun PermissionsScreen(
                         Text(
                             text = "Kapsamlı Sistem İzin Yöneticisi",
                             color = TvTextPrimary,
-                            fontSize = 24.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -118,24 +120,24 @@ fun PermissionsScreen(
             }
 
             TvFocusableCard(
-                onClick = {
-                    if (perm.canRequest) {
+                onClick = if (perm.canRequest) {
+                    {
                         val res = PermissionInspector.openPermissionSettings(context, perm)
                         res.onSuccess { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                         res.onFailure { Toast.makeText(context, it.message, Toast.LENGTH_SHORT).show() }
                     }
-                },
+                } else null,
                 testTag = "card_perm_${perm.id}"
             ) { isFocused ->
-                Row(
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(18.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f, fill = false),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -145,7 +147,10 @@ fun PermissionsScreen(
                             modifier = Modifier.padding(end = 14.dp)
                         )
                         Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Text(
                                     text = perm.name,
                                     color = TvTextPrimary,
@@ -161,7 +166,6 @@ fun PermissionsScreen(
                                 }
                                 Box(
                                     modifier = Modifier
-                                        .padding(start = 10.dp)
                                         .background(TvPurpleAccent.copy(alpha = 0.2f), RoundedCornerShape(4.dp))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
@@ -183,9 +187,9 @@ fun PermissionsScreen(
                         }
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Box(
                             modifier = Modifier

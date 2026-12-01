@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +46,7 @@ import com.example.ui.theme.TvTextSecondary
 import java.io.File
 import java.io.FileWriter
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReportScreen(
     reportText: String,
@@ -59,10 +62,10 @@ fun ReportScreen(
     ) {
         item {
             // Başlık ve Eylemler
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -86,7 +89,10 @@ fun ReportScreen(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     TvFocusableButton(
                         text = "Panoya Kopyala",
                         onClick = {
@@ -112,13 +118,17 @@ fun ReportScreen(
                     TvFocusableButton(
                         text = "Metni Paylaş",
                         onClick = {
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Whale OS SQ 80 F2 HA TV Teşhis Raporu")
-                                putExtra(Intent.EXTRA_TEXT, reportText)
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            try {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "Whale OS SQ 80 F2 HA TV Teşhis Raporu")
+                                    putExtra(Intent.EXTRA_TEXT, reportText)
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Raporu Paylaş").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "TV'de paylaşım uygulaması bulunamadı. 'Panoya Kopyala' veya 'TXT Kaydet' kullanabilirsiniz.", Toast.LENGTH_LONG).show()
                             }
-                            context.startActivity(Intent.createChooser(shareIntent, "Raporu Paylaş").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         },
                         testTag = "btn_share_report"
                     )
@@ -129,7 +139,7 @@ fun ReportScreen(
         // Rapor İçeriği Monospace Kartı
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_report_content"
             ) {
                 Column(

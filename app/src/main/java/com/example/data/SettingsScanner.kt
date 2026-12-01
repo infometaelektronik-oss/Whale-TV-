@@ -10,7 +10,13 @@ import com.example.model.SettingsTarget
 
 object SettingsScanner {
 
-    fun scanAllSettings(context: Context): List<SettingsTarget> {
+    @Volatile
+    private var cachedTargets: List<SettingsTarget>? = null
+
+    fun scanAllSettings(context: Context, forceRefresh: Boolean = false): List<SettingsTarget> {
+        if (!forceRefresh) {
+            cachedTargets?.let { return it }
+        }
         val pm = context.packageManager
         val predefined = getPredefinedTargets().map { target ->
             val intent = createIntent(target)
@@ -32,7 +38,20 @@ object SettingsScanner {
             it.id !in existingIds && (it.resolvedComponent == null || it.resolvedComponent !in existingComponents)
         }
 
-        return predefined + filteredDynamic
+        val result = predefined + filteredDynamic
+        cachedTargets = result
+        return result
+    }
+
+    private val blockedFactoryKeywords = listOf(
+        "hkcfac", "factory", "facmode", "engineer", "aging",
+        "shipping", "calibration", "burnin", "autotest", "service_mode"
+    )
+
+    internal fun isSafeVendorTarget(packageName: String, activityName: String): Boolean {
+        val pkgLower = packageName.lowercase()
+        val actLower = activityName.lowercase()
+        return blockedFactoryKeywords.none { pkgLower.contains(it) || actLower.contains(it) }
     }
 
     private fun scanDynamicVendorSettings(context: Context): List<SettingsTarget> {
@@ -41,16 +60,18 @@ object SettingsScanner {
 
         try {
             val packages = pm.getInstalledPackages(PackageManager.GET_ACTIVITIES)
-            val targetKeywords = listOf("whale", "zeasn", "mstar", "droidlogic", "mediatek", "realtek", "factory", "tv.setting", "tvsettings", "tvmenu", "tuner")
-            val activityKeywords = listOf("setting", "factory", "engineer", "display", "sound", "picture", "audio", "panel", "service", "secret", "pq", "developer", "config", "mode")
+            val targetKeywords = listOf("whale", "zeasn", "mstar", "droidlogic", "mediatek", "realtek", "tv.setting", "tvsettings", "tvmenu", "tuner")
+            val activityKeywords = listOf("setting", "display", "sound", "picture", "audio", "panel", "pq", "developer", "config", "mode")
 
             for (pkg in packages) {
                 val pkgNameLower = pkg.packageName.lowercase()
+                if (blockedFactoryKeywords.any { pkgNameLower.contains(it) }) continue
                 val isTargetVendor = targetKeywords.any { pkgNameLower.contains(it) }
 
                 if (isTargetVendor && pkg.activities != null) {
                     for (act in pkg.activities) {
                         val actNameLower = act.name.lowercase()
+                        if (blockedFactoryKeywords.any { actNameLower.contains(it) }) continue
                         val matchesActivity = activityKeywords.any { actNameLower.contains(it) }
 
                         if (matchesActivity) {
@@ -61,14 +82,13 @@ object SettingsScanner {
                                 null
                             } ?: shortName
 
-                            val isEng = actNameLower.contains("factory") || actNameLower.contains("engineer") || actNameLower.contains("service")
                             val isExported = act.exported
 
                             discovered.add(
                                 SettingsTarget(
                                     id = "dyn_${pkg.packageName}_${shortName}",
                                     title = "$label ($shortName)",
-                                    category = if (isEng) SettingsCategory.ENGINEERING else SettingsCategory.VENDOR_HIDDEN,
+                                    category = SettingsCategory.VENDOR_HIDDEN,
                                     description = "Dinamik Tespit Edilen TV Menüsü (${pkg.packageName}). " +
                                             if (isExported) "Doğrudan açılabilir." else "Üretici korumalı (ADB am start ile açılabilir).",
                                     intentAction = Intent.ACTION_MAIN,
@@ -335,15 +355,6 @@ object SettingsScanner {
                 description = "Amlogic TV SoC'ları için PQ (Görüntü Kalitesi) ve ses motoru.",
                 intentAction = Intent.ACTION_MAIN,
                 targetPackage = "com.droidlogic.tv.settings",
-                isVendorOrHidden = true
-            ),
-            SettingsTarget(
-                id = "mediatek_engineer",
-                title = "MediaTek TV Mühendislik Modu (EngineerMode)",
-                category = SettingsCategory.ENGINEERING,
-                description = "Donanım testi, sensörler, tunner frekansları ve panel kalibrasyonu.",
-                intentAction = Intent.ACTION_MAIN,
-                targetPackage = "com.mediatek.engineermode",
                 isVendorOrHidden = true
             )
         )

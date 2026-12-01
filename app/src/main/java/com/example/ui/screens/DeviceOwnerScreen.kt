@@ -11,6 +11,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,6 +65,7 @@ import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvTextSecondary
 import com.example.ui.theme.TvUnfocusedBorder
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DeviceOwnerScreen(
     analysis: DeviceOwnerAnalysis,
@@ -71,6 +74,7 @@ fun DeviceOwnerScreen(
     val context = LocalContext.current
     var actionFeedback by remember { mutableStateOf<String?>(null) }
     var isFeedbackSuccess by remember { mutableStateOf(true) }
+    var confirmReboot by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -80,12 +84,12 @@ fun DeviceOwnerScreen(
     ) {
         // Başlık
         item {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f, fill = false)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.AdminPanelSettings,
@@ -96,7 +100,7 @@ fun DeviceOwnerScreen(
                         Text(
                             text = "Device Owner (Cihaz Sahibi) Yönetim Modülü",
                             color = TvTextPrimary,
-                            fontSize = 24.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -158,12 +162,15 @@ fun DeviceOwnerScreen(
                 testTag = "card_do_level_status"
             ) { isFocused ->
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.weight(1f, fill = false),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Icon(
                                 imageVector = if (analysis.isDeviceOwner) Icons.Default.CheckCircle else Icons.Default.Security,
                                 contentDescription = null,
@@ -224,7 +231,7 @@ fun DeviceOwnerScreen(
         // 2. Gerçek Cihaz Uyumluluk & Engelleyici Analizi (Neden Device Owner Olamaz?)
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_do_eligibility"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -245,9 +252,10 @@ fun DeviceOwnerScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         TvInfoChip(
                             label = "Cihazdaki Hesaplar",
@@ -309,8 +317,16 @@ fun DeviceOwnerScreen(
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     }
                                     context.startActivity(intent)
-                                } catch (e: Exception) {
-                                    context.startActivity(Intent(Settings.ACTION_SYNC_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                } catch (_: Exception) {
+                                    try {
+                                        context.startActivity(Intent(Settings.ACTION_SYNC_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    } catch (_: Exception) {
+                                        try {
+                                            context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                        } catch (_: Exception) {
+                                            Toast.makeText(context, "Hesap ayarları bu TV firmware'inde açılamadı.", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
                                 }
                             },
                             containerColor = TvAmberWarning,
@@ -331,7 +347,7 @@ fun DeviceOwnerScreen(
         // 3. TV İçinden Yerel (Loopback) USB / Wireless ADB Yöntemi
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_local_loopback_adb"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -393,7 +409,10 @@ fun DeviceOwnerScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         TvFocusableButton(
                             text = "Komutu Kopyala",
                             onClick = {
@@ -422,7 +441,7 @@ fun DeviceOwnerScreen(
         // 4. Device Admin ile Device Owner Arasındaki Farklar Tablosu
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_admin_vs_owner"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -436,18 +455,19 @@ fun DeviceOwnerScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         analysis.capabilitiesUnlocked.forEach { (capName, isUnlocked) ->
-                            Row(
+                            FlowRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(Color(0xFF0F172A), RoundedCornerShape(6.dp))
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
                                     text = capName,
                                     color = TvTextPrimary,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
 
                                 Box(
@@ -475,7 +495,7 @@ fun DeviceOwnerScreen(
         // 5. Device Owner Güç Araçları (Yalnızca DO Yetkisinde Çalışır, Canlı Doğrulamalı)
         item {
             TvFocusableCard(
-                onClick = {},
+                onClick = null,
                 testTag = "card_do_power_tools"
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -493,13 +513,15 @@ fun DeviceOwnerScreen(
                     )
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         TvFocusableButton(
                             text = "Tüm İzinleri Sessizce Zorla",
                             onClick = {
+                                confirmReboot = false
                                 val res = DeviceOwnerManager.grantAllPermissionsSilently(context)
                                 res.onSuccess {
                                     actionFeedback = it
@@ -517,6 +539,7 @@ fun DeviceOwnerScreen(
                         TvFocusableButton(
                             text = "Durum Çubuğunu Kilitle",
                             onClick = {
+                                confirmReboot = false
                                 val res = DeviceOwnerManager.setStatusBarDisabled(context, true)
                                 res.onSuccess {
                                     actionFeedback = it
@@ -532,9 +555,10 @@ fun DeviceOwnerScreen(
                         )
 
                         TvFocusableButton(
-                            text = "TV'yi Yeniden Başlat (Reboot)",
+                            text = "Durum Çubuğunu Aç",
                             onClick = {
-                                val res = DeviceOwnerManager.rebootDevice(context)
+                                confirmReboot = false
+                                val res = DeviceOwnerManager.setStatusBarDisabled(context, false)
                                 res.onSuccess {
                                     actionFeedback = it
                                     isFeedbackSuccess = true
@@ -544,8 +568,32 @@ fun DeviceOwnerScreen(
                                     isFeedbackSuccess = false
                                 }
                             },
-                            containerColor = TvRoseError,
                             isHighlighted = analysis.isDeviceOwner,
+                            testTag = "btn_do_unlock_statusbar"
+                        )
+
+                        TvFocusableButton(
+                            text = if (confirmReboot) "EMİN MİSİNİZ? Tekrar Basın (Reboot)" else "TV'yi Yeniden Başlat (Reboot)",
+                            onClick = {
+                                if (!confirmReboot) {
+                                    confirmReboot = true
+                                    actionFeedback = "Güvenlik Onayı: TV'yi yeniden başlatmak için 'Yeniden Başlat' butonuna bir kez daha basın."
+                                    isFeedbackSuccess = true
+                                } else {
+                                    confirmReboot = false
+                                    val res = DeviceOwnerManager.rebootDevice(context)
+                                    res.onSuccess {
+                                        actionFeedback = it
+                                        isFeedbackSuccess = true
+                                    }
+                                    res.onFailure {
+                                        actionFeedback = it.message
+                                        isFeedbackSuccess = false
+                                    }
+                                }
+                            },
+                            containerColor = TvRoseError,
+                            isHighlighted = confirmReboot || analysis.isDeviceOwner,
                             testTag = "btn_do_reboot"
                         )
                     }
