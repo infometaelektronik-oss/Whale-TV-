@@ -1,0 +1,6 @@
+{
+  "name": "Whale TV Control",
+  "description": "Whale OS Ultimate TV Control Center for SQ 80 F2 HA TV",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
